@@ -28,6 +28,20 @@ This document outlines the post-MVP evolution of the Foray Assistant App, detail
 
 ---
 
+## Pending: Move the Database to Neon
+*Status: planned on 2026-11-11, not started. The app still runs on the Supabase project `Foray-Assist` in the Front Range Mycological Society's Free plan org, which Supabase paused for inactivity. That's fine while the app has no real users. Neon's Free plan doesn't pause projects for good (an idle database wakes on the next request), so it suits an app that sits quiet between forays.*
+
+* **Step 1, export**: resume the Supabase project (free, possible for 90 days after the pause), then dump the schema and data and download the `foray-media` storage bucket. Nothing can be exported while it's paused.
+* **Step 2, Neon project**: create a `foray-assist` project on Neon's Free plan with the Data API and Neon Auth turned on.
+* **Step 3, data and access rules**: restore the dump into Neon, then rewrite the row-level security policies (they use `auth.uid()`) and the RPC functions (`join_society`, `my_societies`, `society_forays`, `claim_id_sets`, `claim_society_sets`, `verify_ids`, `am_i_admin`, `admin_create_group`) for Neon Auth.
+* **Step 4, file storage**: move photos and voice notes from the Supabase bucket to new storage (for example Vercel Blob) and update the upload and read paths.
+* **Step 5, client**: replace `@nuxtjs/supabase` with Neon's SDK on a branch and swap the `SUPABASE_*` env vars in Vercel for the Neon ones. Test on a Vercel preview before production.
+* **Check first, sign-in by emailed code**: the app signs people in with `signInWithOtp` / `verifyOtp`. Neon's Supabase migration guide doesn't list that flow, so confirm Neon Auth supports it or rework sign-in before moving.
+* **Expect**: user IDs change, so every member signs in again and ownership columns that point at users need remapping. Saved Google Photos and iNaturalist connections (`integration_tokens`) will need reconnecting. The Supabase auth redirect URLs in SETUP.md and the Custom Domain item above become Neon Auth settings.
+* **After**: keep the Supabase project paused as a backup until the Neon setup is verified.
+
+---
+
 ## Phase 2: Advanced On-Device Computer Vision & Diagnostic Quality Scoring
 *Goal: Expand beyond simple Laplacian blur checks to intelligent macro-feature detection.*
 
