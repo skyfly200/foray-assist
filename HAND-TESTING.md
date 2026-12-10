@@ -243,3 +243,40 @@ Needs two phones. Phone A has a shared foray; phone B is signed in.
 - [ ] Leave the guide and open the find in Foray mode or MycoDex: its Form line shows the form name. Open it on a second device signed in to the same account (Settings → Sync now): the form is there too
 - [ ] Older finds (made before this change) with no form: they open on the standard shots with no pop-up, and their completeness drops by one item until a form is picked
 - [ ] On Android Chrome in AR: the rings show only the shots for the find's form (no stem ring for a bracket)
+
+## Browser pass, 2026-12-10 (Claude, cloud Chrome)
+
+Tested on `https://foray-assist.vercel.app` (main at `309bec2`) in a desktop Chrome window, 1440 px wide, time zone UTC. Signed out, because the Supabase project is paused. All test data was local to that browser (one test foray, one find, one past foray) and was deleted at the end. No email was sent and nothing reached the server.
+
+### Passed
+
+- **5. Desktop layout**: side navigation; foray page shows two panes (finds and the field desk); Review shows the publish panel on the right.
+- **7. iNaturalist**: a find with "ID pending" is left out of **Publish selected**, and a warning says why.
+- **9. Share a foray (signed out)**: an empty name shows "Add the name members will see."; with a name, it shows "Sign in on the Settings page first." No server call is made.
+- **10. Species words**: text typed in **Species and words to recognise** is still there after leaving Settings and coming back.
+- **11. Field form**: hiding **Cap texture** removes it from the find card. A custom field **Taste** (quick picks mild, bitter, acrid) shows under "Your fields". The printable form (1, 2 and 4 per page) follows both changes. **Remove Taste** removes it.
+- **12. Modes**: Foray mode find card has Take photo, gallery, Guided capture, voice, form, Print label, Send, Delete, and no privacy, voucher, comments or Field form. Review mode has Identify & edit (form, privacy, Field form, Print label, Send, Delete) and Sort photos. The mode is kept after a reload.
+- **15. Pages after a foray**: MycoDex, Map and Settings all show after opening a foray.
+- **16. ID key**: opens as a dialog on desktop. First question is the kind of mushroom. Counts fall 190, 94, 65, 43, 28, 12. Not sure (skip), Back and tapping a chip to clear all work. Deadly and poisonous badges show. **Use** writes "Amanita muscaria?" to Species guess and fills underside and spore print. Reopening shows those answers with a form icon and does not ask them again.
+- **17. MycoDex scores**: species count, genus count, Finds score (a find under 50% is "not counted yet"), Thoroughness, badges with tooltips, and the sort chips all show.
+- **18. Join a shared foray**: the dialog explains the code and offers "Save the code now". **Scan QR code** with no camera shows "No camera found. Type the code instead." A short code shows "A code is 8 letters and numbers (no I, O, 0 or 1)."
+- **19. Map layers**: Satellite loads with the Esri credit. Terrain loads with the OpenStreetMap, SRTM and OpenTopoMap credit. With no pins, **Show all finds** is off and a message says there are no pins. "Saved for offline" says "Nothing saved yet".
+- **20. Delete a foray**: from the foray page bin icon and from the Home ⋮ menu. The dialog names the foray and lists finds, photos and voice notes. Delete removes the card. **End foray** in the ⋮ menu marks the card "ended".
+- **21. Guided capture by form**: with no form, the standard shots show (Cap top, Gills or pores, Stem and base, Habitat) and the hint says "Not sure yet? Tap the Form chip". **Form** opens "What kind of fungus is it?" with ten forms, each with an icon and example genera.
+- **Log a past foray**: makes a foray with the chosen date and name. Google Photos is off with "Sign in on the Settings page to use Google Photos".
+
+### Failed (bugs)
+
+1. **Home totals show wrong numbers while they count.** Repro: start a foray, or go from Settings back to Home, or delete a foray. The chips read "-1 forays", "-45 forays / -45 finds", or "2 forays" for about a second before they settle on the right number (seen after deleting the only foray: 1, then 2, then 0). Expected: the count moves from the old number to the new one only.
+2. **Plural form.** Home chips read "1 forays" and "1 finds".
+3. **Foray mode header shows icons with no numbers.** Repro: switch to Foray mode and open a foray. The header chips show only icon glyphs (as text "󰌪 󰄀 󰓎" to a screen reader) and no counts.
+4. **"Foray not found." flashes after a delete.** Repro: open a foray, tap the bin icon, Delete. The page shows "Foray not found." before it goes to Home.
+5. **A past foray ends "now".** Repro: Log a past foray for today at 9:00. The foray page reads "ended 12/10/2026, 9:53:29 AM", the time it was made, not a time the user gave.
+
+### Could not test here, and why
+
+- **Sign-in, ID block, sync, groups, joining a shared foray, iNaturalist and Google Photos connections (0, 1, 2, 6, 7, 9)**: the Supabase project is paused, and sign-in would send an email.
+- **Camera, photos, voice notes, Whisper, AR, Bluetooth printing, location pins (3, 4, 8, 13, 17, 21 shots)**: the cloud browser has no camera, microphone, Bluetooth or GPS. Guided capture shows the no-camera error correctly.
+- **Default "Map" vector layer (19)**: shows "The base map didn't load." in this browser. Not clear if this is a bug or the cloud browser's graphics. Check on a phone.
+- **Photo tag suggestions (14)**: needs a find with a photo and a 3 GB download.
+- **Vercel previews**: the Vercel connector needs team access, so only production was tested.
