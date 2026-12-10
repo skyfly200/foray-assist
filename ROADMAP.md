@@ -212,3 +212,50 @@ This document outlines the post-MVP evolution of the Foray Assistant App, detail
   * Feeding AR camera frames to the model needs WebXR Raw Camera Access, which only Chrome on Android offers. Without it the model runs on photos the user takes.
 * **Costs to manage**:
   * AR tracking, speech recognition and a vision model together heat the phone and drain the battery. Default to browser speech or Whisper tiny in AR, keep the model at a low rate, and drop the vision model first when the device gets hot or slow.
+
+---
+
+## Catalog: UI/UX Improvements (from the 2026-12-10 browser pass)
+*Status: ideas only, nothing built. Found while hand-testing on desktop Chrome, signed out (see HAND-TESTING.md, "Browser pass, 2026-12-10"). Bugs are listed there; this list is for design changes. Pick items one at a time.*
+
+* **Words that fit the device**:
+  * Desktop text says "Tap" (empty Home: "Tap the big trail button above", field form help, guided capture hints). Use "Select" or "Click" on desktop, or neutral words everywhere.
+  * Guided capture on desktop says "This phone has no back camera" and shows the raw error ("NotFoundError: Requested device not found"). Say "No camera found on this device" and hide the error code behind a details link. Hide the black viewfinder when there is no camera.
+  * "From phone" in Log a past foray reads oddly on a computer. Use "From this device".
+* **Say what's needed before the user types**:
+  * Share a foray asks for a name, then says "Sign in on the Settings page first." Show the sign-in need at the top of the dialog, with a button that opens Settings.
+  * The delete dialog says it removes data "from your account" when the user is signed out. Say "from this device" when there is no account.
+  * Join a shared foray: make the code box upper-case letters as the user types, and give the **Join later** button more space from the dialog edge.
+* **Home**:
+  * Count the totals from the old value to the new one, and use "1 foray" and "1 find".
+  * The ID-block sign-in card sits above the user's forays on every visit. After **Not now**, make it a small banner or move it below the list.
+  * The "Field notes on fire 🔥" toast after the first find feels too much. Keep streak toasts for real streaks.
+* **Foray page (desktop)**:
+  * The New find card is far down the page. Put New find in the foray header.
+  * Review mode shows one narrow column of finds with empty space beside it. Use a two- or three-column grid on wide screens.
+  * An empty past foray in Review has no way to add a find. Add "Add a find" or "Import photos" to the empty state.
+  * Two voice notices say the same thing on each find ("Using online speech recognition" and "Offline voice transcription needs the on-device model"). Show one notice, once per foray, with a link to Settings → Voice.
+  * The title placeholder "Title (optional, defaults to place and date)" is cut off. Use "Title (optional)" with the rest as helper text.
+* **Dates and times**: the app mixes "12/10/26, 9:44 AM" and "12/10/2026, 9:44:34 AM". Use one format, with no seconds, and the month as a word ("Dec 10, 9:44 AM") as the foray cards already do.
+* **ID key**:
+  * Write cap color and substrate answers back to the form, as underside and spore print already are, so they are not lost.
+  * Order answer chips in the order they were given.
+  * When species tie, sort by how common they are, not by name.
+  * "N fit" counts species with no data for that trait. Show "N fit, M unknown" so the user can see how strong the match is.
+  * Show which species is the current guess in the list.
+* **Field form**:
+  * A custom field's quick picks (for example Taste: mild, bitter, acrid) do not show as chips on the find card. Show them as chips, like the built-in fields.
+  * On the 4-per-page print form, "Gill attachment" wraps and the Collector and Det. by rows drop off. Shorten labels or use a smaller font at that size.
+  * Remove a custom field with no confirm and no undo. Add an Undo toast.
+  * Lower-case values such as "gills" and "white" on the print form. Use sentence case.
+* **MycoDex**:
+  * The header says "1 species found" while the Finds score is 0 ("1 not counted yet"). Use one number, or explain the gap in the header.
+  * A species guess ending in "?" counts as identified (100%). Count a "?" guess as unsure.
+* **Map**:
+  * "The base map didn't load." has no retry. Add **Retry** and a link to switch to Satellite or Terrain.
+  * The layer menu items are not real buttons for screen readers and keyboards. Use buttons or radio items.
+* **Accessibility**:
+  * Settings field-form chips are plain clickable elements with no role or on/off state. Use toggle buttons with `aria-pressed`.
+  * Icon fonts show as stray characters to screen readers (foray header, menus). Mark decorative icons `aria-hidden` and give icon-only buttons a label.
+  * The ⋮ menu on Home sits inside the foray card's link. Move it out of the link so keyboard and screen-reader users can reach each item.
+* **End foray**: there is no End foray control on the foray page itself, only in the Home ⋮ menu. Add it to the foray header, with Undo.
