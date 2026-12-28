@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types --test tests/pastforay.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { summarizePhotos, pastForayTimes, pastForayName, placeFromNominatim, localDay } from '../utils/pastForay.ts'
+import { summarizePhotos, pastForayTimes, pastForayName, placeFromNominatim, localDay, isDateOnlySpan } from '../utils/pastForay.ts'
 
 test('range comes from the earliest and latest camera times', () => {
   const s = summarizePhotos([
@@ -38,18 +38,25 @@ test('nothing usable gives null', () => {
   assert.equal(summarizePhotos([{ capturedAt: 'nope', timeSource: 'file' }]), null)
 })
 
-test('photo times are kept when the date matches; a changed date spans that day', () => {
+test('photo times are kept when the date matches; a changed date covers that whole day', () => {
   const s = summarizePhotos([{ capturedAt: '2026-09-20T18:00:00Z', timeSource: 'exif' }])
   assert.deepEqual(pastForayTimes(s.day, s), { startedAt: s.startedAt, endedAt: s.startedAt })
-  const t = pastForayTimes('2026-08-02', s, new Date('2026-10-15T12:00:00Z'))
-  assert.equal(t.startedAt, new Date(2026, 7, 2, 9).toISOString())
-  assert.equal(t.endedAt, new Date(2026, 7, 2, 23, 59).toISOString())
+  const t = pastForayTimes('2026-08-02', s)
+  assert.equal(t.startedAt, new Date(2026, 7, 2).toISOString())
+  assert.equal(t.endedAt, new Date(2026, 7, 2, 23, 59, 59, 999).toISOString())
 })
 
-test('a foray logged for today never ends in the future', () => {
-  const now = new Date(2026, 9, 15, 14, 0)
-  const t = pastForayTimes(localDay(now), null, now)
-  assert.equal(t.endedAt, now.toISOString())
+test('a foray logged for today without photos does not end at the time it was made', () => {
+  const t = pastForayTimes(localDay(new Date()), null)
+  assert.equal(isDateOnlySpan(t), true)
+  assert.equal(Date.parse(t.endedAt) - Date.parse(t.startedAt), 86_399_999)
+})
+
+test('only the placeholder whole day counts as date-only', () => {
+  assert.equal(isDateOnlySpan({ startedAt: '2026-09-20T14:00:00.000Z', endedAt: '2026-09-20T15:30:00.000Z' }), false)
+  assert.equal(isDateOnlySpan({ startedAt: '2026-09-20T14:00:00.000Z' }), false)
+  // the form Postgres returns a timestamp in
+  assert.equal(isDateOnlySpan({ startedAt: '2026-09-20T06:00:00+00:00', endedAt: '2026-09-21T05:59:59.999+00:00' }), true)
 })
 
 test('name uses the place when known', () => {

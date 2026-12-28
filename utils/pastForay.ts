@@ -60,20 +60,27 @@ export function summarizePhotos(stamps: PhotoStamp[]): PastForaySummary | null {
   }
 }
 
+/** Length of a foray known only by its date: local midnight to the last millisecond of that day. */
+const DATE_ONLY_SPAN_MS = 24 * 60 * 60_000 - 1
+
 /**
- * Start/end for a foray on a chosen day. When the photos fall on that day their times are used;
- * otherwise (no photos, or the user changed the date) the foray spans that local day, ending at the
- * day's end, or now if the day is today.
+ * Start/end for a foray on a chosen day. When the photos fall on that day their times are used.
+ * Otherwise (no photos, or the user changed the date) no time is known, so the foray covers the
+ * whole day, even today, and isDateOnlySpan() tells the UI to show only the date.
  */
-export function pastForayTimes(day: string, summary: PastForaySummary | null, now = new Date()): { startedAt: string; endedAt: string } {
+export function pastForayTimes(day: string, summary: PastForaySummary | null): { startedAt: string; endedAt: string } {
   if (summary && summary.day === day) return { startedAt: summary.startedAt, endedAt: summary.endedAt }
   const [y, m, d] = day.split('-').map(Number)
-  const start = new Date(y, m - 1, d, 9, 0, 0)
-  const end = new Date(y, m - 1, d, 23, 59, 0)
+  const start = new Date(y, m - 1, d)
   return {
     startedAt: start.toISOString(),
-    endedAt: (end > now ? (now > start ? now : start) : end).toISOString(),
+    endedAt: new Date(start.getTime() + DATE_ONLY_SPAN_MS).toISOString(),
   }
+}
+
+/** True when a foray's start and end are the placeholder whole day, not times anyone recorded. */
+export function isDateOnlySpan(f: { startedAt: string; endedAt?: string }): boolean {
+  return !!f.endedAt && Date.parse(f.endedAt) - Date.parse(f.startedAt) === DATE_ONLY_SPAN_MS
 }
 
 /** Default name: "Place · Oct 3, 2026", or "Foray Oct 3, 2026" without a place. */

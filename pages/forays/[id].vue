@@ -3,6 +3,7 @@
 // Review Mode: identify and edit finds, sort photos, print forms, and publish to iNaturalist.
 import { liveQuery } from 'dexie'
 import { canEditForay } from '~/composables/useNewFind'
+import { isDateOnlySpan } from '~/utils/pastForay'
 
 const route = useRoute()
 const id = route.params.id as string
@@ -12,9 +13,16 @@ const reviewTab = ref<'finds' | 'photos'>(route.query.tab === 'photos' ? 'photos
 
 const foray = ref<Foray | null | undefined>(undefined)
 let sub: { unsubscribe(): void } | null = null
+// Set while this page is deleting its own foray: keep the last view up instead of flashing "Foray not found."
+let leaving = false
 
 onMounted(() => {
-  sub = liveQuery(() => useDb().forays.get(id)).subscribe({ next: (r) => (foray.value = r ?? null) })
+  sub = liveQuery(() => useDb().forays.get(id)).subscribe({
+    next: (r) => {
+      if (!r && leaving) return
+      foray.value = r ?? null
+    },
+  })
 })
 onBeforeUnmount(() => {
   sub?.unsubscribe()
@@ -30,7 +38,7 @@ onMounted(() => {
     const finds = await db.specimens.where('forayId').equals(id).count()
     const photos = await db.photos.where('forayId').equals(id).toArray()
     return { finds, photos: photos.length, picked: photos.filter((p) => p.isSelected).length }
-  }).subscribe({ next: (c) => (counts.value = c), error: () => {} })
+  }).subscribe({ next: (c) => { if (!leaving) counts.value = c }, error: () => {} })
 })
 </script>
 
@@ -51,13 +59,16 @@ onMounted(() => {
               <v-btn v-bind="act" icon="mdi-pencil" size="small" variant="text" aria-label="Edit foray title" />
             </template>
           </RenameForayDialog>
-          <DeleteForayDialog v-if="foray && canEditForay(foray)" :foray="foray" @deleted="navigateTo('/')">
+          <DeleteForayDialog v-if="foray && canEditForay(foray)" :foray="foray" @deleting="leaving = true" @failed="leaving = false" @deleted="navigateTo('/')">
             <template #activator="{ props: act }">
               <v-btn v-bind="act" icon="mdi-delete-outline" size="small" variant="text" aria-label="Delete foray" />
             </template>
           </DeleteForayDialog>
         </div>
-        <div v-if="foray" class="hero-sub">
+        <div v-if="foray && isDateOnlySpan(foray)" class="hero-sub">
+          Foray on {{ new Date(foray.startedAt).toLocaleDateString() }}
+        </div>
+        <div v-else-if="foray" class="hero-sub">
           Started {{ new Date(foray.startedAt).toLocaleString() }}
           <span v-if="foray.endedAt"> · ended {{ new Date(foray.endedAt).toLocaleString() }}</span>
         </div>
@@ -79,7 +90,10 @@ onMounted(() => {
             <aside class="fa-desk" aria-label="Field desk">
               <section class="desk-summary" aria-label="Foray summary">
                 <div class="desk-title">Field desk</div>
-                <div v-if="foray" class="desk-sub">
+                <div v-if="foray && isDateOnlySpan(foray)" class="desk-sub">
+                  {{ foray.name }} · {{ new Date(foray.startedAt).toLocaleDateString([], { dateStyle: 'short' }) }}
+                </div>
+                <div v-else-if="foray" class="desk-sub">
                   {{ foray.name }} · started {{ new Date(foray.startedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) }}
                 </div>
                 <div class="desk-stats">
