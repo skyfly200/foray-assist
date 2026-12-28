@@ -22,17 +22,22 @@
 import { deleteForay } from '~/composables/useNewFind'
 
 const props = defineProps<{ foray: Foray }>()
-const emit = defineEmits<{ deleted: [] }>()
+const emit = defineEmits<{ deleting: []; deleted: []; failed: [] }>()
 const open = defineModel<boolean>({ default: false })
 const deleting = ref(false)
 
 async function remove() {
   if (deleting.value) return
   deleting.value = true
+  // Sent before the delete, so a page showing this foray can keep it on screen while it leaves.
+  emit('deleting')
   try {
     await deleteForay(props.foray.id)
     open.value = false
     emit('deleted')
+  } catch (e) {
+    emit('failed')
+    throw e
   } finally {
     deleting.value = false
   }

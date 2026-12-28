@@ -2,6 +2,7 @@
 import { liveQuery } from 'dexie'
 import { ensurePhotoBlob } from '~/composables/useMedia'
 import { canEditForay } from '~/composables/useNewFind'
+import { countUpValue } from '~/utils/countUp'
 import type { Photo } from '~/utils/db'
 
 const { isForay } = useMode()
@@ -34,7 +35,10 @@ const greeting = computed(() => {
 // Count-up animation for the stat badges.
 const shown = reactive({ forays: 0, finds: 0, photos: 0 })
 const reduceMotion = () => import.meta.client && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// One running animation per badge: a newer total replaces the old animation instead of fighting it.
+const frames: Partial<Record<'forays' | 'finds' | 'photos', number>> = {}
 function animateTo(key: 'forays' | 'finds' | 'photos', to: number) {
+  cancelAnimationFrame(frames[key] ?? 0)
   const from = shown[key]
   if (reduceMotion() || from === to) {
     shown[key] = to
@@ -43,11 +47,10 @@ function animateTo(key: 'forays' | 'finds' | 'photos', to: number) {
   const t0 = performance.now()
   const dur = 700
   const step = (t: number) => {
-    const p = Math.min(1, (t - t0) / dur)
-    shown[key] = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)))
-    if (p < 1) requestAnimationFrame(step)
+    shown[key] = countUpValue(from, to, t - t0, dur)
+    if (t - t0 < dur) frames[key] = requestAnimationFrame(step)
   }
-  requestAnimationFrame(step)
+  frames[key] = requestAnimationFrame(step)
 }
 watch(() => stats.forays, (v) => animateTo('forays', v))
 watch(() => stats.finds, (v) => animateTo('finds', v))
@@ -116,6 +119,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   subs.forEach((s) => s.unsubscribe())
+  Object.values(frames).forEach((f) => cancelAnimationFrame(f!))
   coverCache.forEach((h) => URL.revokeObjectURL(h.url))
   coverCache.clear()
 })
@@ -156,9 +160,9 @@ const coverTone = (i: number) => TONES[i % TONES.length]
       <h1 class="fa-home__title">{{ isForay ? 'Ready to find some fungi?' : 'Time to sort your finds' }}</h1>
 
       <div class="fa-home__stats" aria-label="Your totals">
-        <span class="fa-badge fa-home__stat"><v-icon icon="mdi-pine-tree" size="16" />{{ shown.forays }} forays</span>
-        <span class="fa-badge fa-home__stat"><v-icon icon="mdi-mushroom" size="16" />{{ shown.finds }} finds</span>
-        <span class="fa-badge fa-home__stat"><v-icon icon="mdi-camera-outline" size="16" />{{ shown.photos }} photos</span>
+        <span class="fa-badge fa-home__stat"><v-icon icon="mdi-pine-tree" size="16" />{{ plural(shown.forays, 'foray') }}</span>
+        <span class="fa-badge fa-home__stat"><v-icon icon="mdi-mushroom" size="16" />{{ plural(shown.finds, 'find') }}</span>
+        <span class="fa-badge fa-home__stat"><v-icon icon="mdi-camera-outline" size="16" />{{ plural(shown.photos, 'photo') }}</span>
       </div>
 
       <div class="fa-home__start">
